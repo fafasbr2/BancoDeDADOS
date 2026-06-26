@@ -1,0 +1,160 @@
+CREATE DATABASE escola;
+USE escola;
+
+-TABELAS
+CREATE TABLE alunos (
+id_aluno INT AUTO_INCREMENT PRIMARY KEY,
+nome VARCHAR(100) NOT NULL,
+idade INT DEFAULT 16
+);
+
+CREATE TABLE disciplinas (
+id_disciplina INT AUTO_INCREMENT PRIMARY KEY,
+nome VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE matriculas (
+id_matricula INT AUTO_INCREMENT PRIMARY KEY,
+id_aluno INT,
+id_disciplina INT,
+nota DECIMAL(4,2) DEFAULT 0,
+FOREIGN KEY (id_aluno) REFERENCES alunos(id_aluno),
+FOREIGN KEY (id_disciplina) REFERENCES disciplinas(id_disciplina)
+);
+
+
+-INSERINDO DADOS
+INSERT INTO alunos(nome, idade) VALUES
+('Lucas',17),
+('Maria',16),
+('João',17),
+('Ana',16),
+('Pedro',18);
+
+INSERT INTO disciplinas(nome) VALUES
+('Banco de Dados'),
+('Programação'),
+('Matemática'),
+('Redes'),
+('Web');
+
+INSERT INTO matriculas(id_aluno,id_disciplina,nota) VALUES
+(1,1,8),
+(2,2,9),
+(3,3,5),
+(4,4,7),
+(5,5,10);
+
+
+-UPDATE
+UPDATE alunos
+SET idade = 18
+WHERE id_aluno = 1;
+
+
+-DELETE
+DELETE FROM disciplinas
+WHERE id_disciplina = 5;
+
+
+-CONSULTAS
+SELECT * FROM alunos
+WHERE nome LIKE 'A%';
+
+
+SELECT * FROM matriculas
+WHERE nota BETWEEN 6 AND 10
+ORDER BY nota DESC;
+
+
+SELECT AVG(nota) AS MediaGeral
+FROM matriculas;
+
+
+-JOIN
+SELECT
+alunos.nome,
+disciplinas.nome AS disciplina,
+matriculas.nota
+
+FROM matriculas
+
+INNER JOIN alunos
+ON matriculas.id_aluno = alunos.id_aluno
+
+INNER JOIN disciplinas
+ON matriculas.id_disciplina = disciplinas.id_disciplina;
+
+
+
+-TRIGGER
+DELIMITER //
+CREATE TRIGGER validar_nota
+BEFORE INSERT ON matriculas
+
+FOR EACH ROW
+
+BEGIN
+
+IF NEW.nota < 0 OR NEW.nota > 10 THEN
+
+SIGNAL SQLSTATE '45000'
+SET MESSAGE_TEXT = 'Nota inválida';
+
+END IF;
+
+END//
+
+DELIMITER ;
+
+
+
+-PROCEDURE BOLETIM
+DELIMITER //
+
+CREATE PROCEDURE GerarBoletim(IN id INT)
+
+BEGIN
+
+DECLARE media DECIMAL(4,2);
+
+
+SELECT AVG(nota)
+INTO media
+
+FROM matriculas
+
+WHERE id_aluno = id;
+
+
+IF media >= 6 THEN
+
+SELECT 'Aprovado' AS Status, media AS Media;
+
+ELSE
+
+SELECT 'Retido' AS Status, media AS Media;
+
+END IF;
+
+
+END//
+
+DELIMITER ;
+
+
+
+-INDEX
+CREATE INDEX idx_nota
+ON matriculas(nota);
+
+
+
+-USUARIO E PERMISSÃO
+CREATE USER 'aluno'@'localhost'
+IDENTIFIED BY '12345';
+
+
+GRANT SELECT, INSERT
+ON escola.*
+TO 'aluno'@'localhost';
